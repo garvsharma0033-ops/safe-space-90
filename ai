@@ -1,0 +1,59 @@
+use server';
+
+/**
+ * @fileOverview Analyzes mood journal entries using AI to provide sentiment analysis, tags, and suggestions.
+ *
+ * - analyzeMood - A function that handles the mood analysis process.
+ * - AnalyzeMoodInput - The input type for the analyzeMood function.
+ * - AnalyzeMoodOutput - The return type for the analyzeMood function.
+ */
+
+import {ai} from '@/ai/genkit';
+import {z} from 'genkit';
+
+const AnalyzeMoodInputSchema = z.object({
+  journalEntry: z
+    .string()
+    .describe('The mood journal entry to be analyzed.'),
+});
+export type AnalyzeMoodInput = z.infer<typeof AnalyzeMoodInputSchema>;
+
+const AnalyzeMoodOutputSchema = z.object({
+  sentimentScore: z
+    .number()
+    .describe('A numerical score representing the sentiment of the journal entry (e.g., -1 to 1).'),
+  tags: z.array(z.string()).describe('Relevant tags or keywords extracted from the journal entry.'),
+  suggestions: z
+    .string()
+    .describe('AI-powered suggestions based on the analysis of the journal entry.'),
+});
+export type AnalyzeMoodOutput = z.infer<typeof AnalyzeMoodOutputSchema>;
+
+export async function analyzeMood(input: AnalyzeMoodInput): Promise<AnalyzeMoodOutput> {
+  return analyzeMoodFlow(input);
+}
+
+const prompt = ai.definePrompt({
+  name: 'analyzeMoodPrompt',
+  input: {schema: AnalyzeMoodInputSchema},
+  output: {schema: AnalyzeMoodOutputSchema},
+  prompt: `Analyze the following mood journal entry and provide a sentiment score, relevant tags, and suggestions.
+
+Journal Entry: {{{journalEntry}}}
+
+Sentiment Score: {{sentimentScore}}
+Tags: {{tags}}
+Suggestions: {{suggestions}}`,
+});
+
+const analyzeMoodFlow = ai.defineFlow(
+  {
+    name: 'analyzeMoodFlow',
+    inputSchema: AnalyzeMoodInputSchema,
+    outputSchema: AnalyzeMoodOutputSchema,
+  },
+  async input => {
+    const {output} = await prompt(input);
+    return output!;
+  }
+);
